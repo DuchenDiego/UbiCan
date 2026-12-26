@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="UbiCan.Api.Tests/UbiCan.Api.Tests.csproj" />
+  <Project Path="UbiCan.Api/UbiCan.Api.csproj" />
+</Solution>

@@ -1,0 +1,14 @@
+# Base de datos para desarrollo. Las credenciales son solo locales.
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: ubican
+      POSTGRES_PASSWORD: ubican
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - db:/var/lib/postgresql
+
+volumes:
+  db:
