@@ -11,6 +11,7 @@ import SignUp from './SignUp';
 export default function App() {
   const [user, setUser] = useState<User | null>();
   const [page, setPage] = useState<'home' | 'sign-up' | 'sign-in'>('home');
+  const [sessionEnded, setSessionEnded] = useState(false);
   const [dogs, setDogs] = useState<Dog[]>();
   const [failed, setFailed] = useState(false);
 
@@ -38,15 +39,21 @@ export default function App() {
 
   async function finishSigningIn() {
     await loadSession();
+    setSessionEnded(false);
     setPage('home');
+  }
+
+  function endSession() {
+    setUser(null);
+    setSessionEnded(true);
   }
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.screen}>
       <StatusBar barStyle="dark-content" />
-      {/* La key distinta hace que cada pantalla empiece desde arriba. */}
+      {/* La key distinta hace que cada pantalla empiece desde arriba, igual que el aviso de sesión terminada. */}
       <ScrollView
-        key={page}
+        key={sessionEnded ? `${page}-ended` : page}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
@@ -78,7 +85,11 @@ export default function App() {
         {page === 'home' && (
           <>
             <Text style={styles.heading}>¿Viste un perrito en la calle?</Text>
-            <DogForm onRegistered={loadDogs} />
+            {user && <DogForm onRegistered={loadDogs} onSessionEnded={endSession} />}
+            {user === null && !sessionEnded && <Text>Para registrar un perrito, entra o crea tu cuenta.</Text>}
+            {user === null && sessionEnded && (
+              <Text accessibilityRole="alert" style={styles.error}>Tu sesión terminó. Entra otra vez para registrar.</Text>
+            )}
             <Text style={styles.heading}>Extravíos</Text>
             {failed && (
               <Text accessibilityRole="alert" style={styles.error}>

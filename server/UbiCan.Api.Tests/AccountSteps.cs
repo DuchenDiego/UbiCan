@@ -28,6 +28,14 @@ internal static class AccountSteps
         (await Create(client, data, await server.RequestCode(client, data))).EnsureSuccessStatusCode();
     }
 
+    /// <summary>Alguien que acaba de crear su cuenta.</summary>
+    public static async Task<HttpClient> SignedInClient(SignUpServer server)
+    {
+        var client = server.CreateClient();
+        (await Create(client, SignUpData(), await server.RequestCode(client, SignUpData()))).EnsureSuccessStatusCode();
+        return client;
+    }
+
     public static string WrongCode(string code) => code == "000000" ? "111111" : "000000";
 
     public static async Task<string?> SignedInName(HttpClient client)

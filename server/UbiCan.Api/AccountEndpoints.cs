@@ -164,12 +164,15 @@ public static partial class AccountEndpoints
     /// <summary>Quién está conectado, o una respuesta vacía si no hay nadie.</summary>
     private static async Task<IResult> GetSession(ClaimsPrincipal user, UbiCanDb db)
     {
-        if (!Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id))
-            return Results.NoContent();
-
-        var account = await db.Accounts.FindAsync(id);
+        var account = await FindSignedIn(user, db);
         return account is null ? Results.NoContent() : Results.Ok(new SessionUser(account.FullName));
     }
+
+    /// <summary>La cuenta conectada, o null si no hay sesión.</summary>
+    public static async Task<Account?> FindSignedIn(ClaimsPrincipal user, UbiCanDb db) =>
+        Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id)
+            ? await db.Accounts.FindAsync(id)
+            : null;
 
     private static Dictionary<string, string[]> FindErrors(SignUpRequest request)
     {

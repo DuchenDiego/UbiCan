@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { FieldErrors } from './api';
+import { SessionEnded, type FieldErrors } from './api';
 
 /** El envío de un formulario: evita enviarlo dos veces y guarda los errores por campo o el fallo de conexión. */
 export function useSubmit() {
@@ -7,15 +7,16 @@ export function useSubmit() {
   const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState(false);
 
-  async function submit(action: () => Promise<FieldErrors>, onDone: () => void) {
+  async function submit(action: () => Promise<FieldErrors>, onDone: () => void, onSessionEnded?: () => void) {
     setSending(true);
     setFailed(false);
     try {
       const found = await action();
       setErrors(found);
       if (Object.keys(found).length === 0) onDone();
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      if (error instanceof SessionEnded && onSessionEnded) onSessionEnded();
+      else setFailed(true);
     } finally {
       setSending(false);
     }

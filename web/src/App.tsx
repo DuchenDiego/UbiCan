@@ -9,6 +9,7 @@ import SignUp from './SignUp'
 export default function App() {
   const [user, setUser] = useState<User | null>()
   const [page, setPage] = useState<'home' | 'sign-up' | 'sign-in'>('home')
+  const [sessionEnded, setSessionEnded] = useState(false)
   const [dogs, setDogs] = useState<Dog[]>()
   const [failed, setFailed] = useState(false)
 
@@ -29,10 +30,10 @@ export default function App() {
     }
   }
 
-  // Cada pantalla empieza desde arriba.
+  // Cada pantalla empieza desde arriba, igual que el aviso de sesión terminada.
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [page])
+  }, [page, sessionEnded])
 
   useEffect(() => {
     void loadSession()
@@ -41,7 +42,13 @@ export default function App() {
 
   async function finishSigningIn() {
     await loadSession()
+    setSessionEnded(false)
     setPage('home')
+  }
+
+  function endSession() {
+    setUser(null)
+    setSessionEnded(true)
   }
 
   return (
@@ -85,7 +92,11 @@ export default function App() {
         <>
           <section>
             <h2>¿Viste un perrito en la calle?</h2>
-            <DogForm onRegistered={loadDogs} />
+            {user && <DogForm onRegistered={loadDogs} onSessionEnded={endSession} />}
+            {user === null && !sessionEnded && <p>Para registrar un perrito, entra o crea tu cuenta.</p>}
+            {user === null && sessionEnded && (
+              <p role="alert">Tu sesión terminó. Entra otra vez para registrar.</p>
+            )}
           </section>
           <section>
             <h2>Extravíos</h2>

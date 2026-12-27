@@ -95,6 +95,9 @@ namespace UbiCan.Api.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid>("AccountId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Address")
                         .HasColumnType("text");
 
@@ -113,6 +116,8 @@ namespace UbiCan.Api.Migrations
                         .HasColumnType("text");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AccountId");
 
                     b.HasIndex("DogId");
 
@@ -157,6 +162,12 @@ namespace UbiCan.Api.Migrations
 
             modelBuilder.Entity("UbiCan.Api.Sighting", b =>
                 {
+                    b.HasOne("UbiCan.Api.Account", null)
+                        .WithMany()
+                        .HasForeignKey("AccountId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("UbiCan.Api.Dog", null)
                         .WithMany("Sightings")
                         .HasForeignKey("DogId")

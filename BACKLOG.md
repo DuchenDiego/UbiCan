@@ -9,7 +9,7 @@ El contexto, el stack y las decisiones caras están en `CLAUDE.md`.
 3. Cuentas de usuario, dividida en:
    - ✅ **3a.** Como persona nueva, quiero crear mi cuenta con carnet, nombre completo, contraseña, celular verificado con un código y email opcional, para poder participar con una identidad confiable. Requires: #2
    - ✅ **3b.** Como persona con cuenta, quiero volver a entrar con mi celular y contraseña, para usar UbiCan sin registrarme otra vez. Requires: #3a
-   - **3c.** Como dueño, quiero que solo personas con cuenta puedan registrar perritos, para confiar en los avistamientos. Requires: #3b
+   - ✅ **3c.** Como dueño, quiero que solo personas con cuenta puedan registrar perritos, para confiar en los avistamientos. Requires: #3b
    - **3d.** Como persona nueva, quiero recibir el código en mi celular real, para poder registrarme desde cualquier lugar. Requires: #3a
    - **3e.** Como persona con cuenta, quiero entrar con un código enviado a mi celular, para poder usar UbiCan aunque haya olvidado mi contraseña. Requires: #3b
    - **3f.** Como persona con cuenta, quiero cerrar mi sesión, para que nadie más use mi cuenta en ese dispositivo. Requires: #3b

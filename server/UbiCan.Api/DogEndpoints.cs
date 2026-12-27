@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.EntityFrameworkCore;
 
 namespace UbiCan.Api;
@@ -18,8 +19,11 @@ public static class DogEndpoints
         app.MapGet("/api/dogs", List);
     }
 
-    private static async Task<IResult> Register(RegisterDogRequest request, UbiCanDb db)
+    private static async Task<IResult> Register(RegisterDogRequest request, ClaimsPrincipal user, UbiCanDb db)
     {
+        if (await AccountEndpoints.FindSignedIn(user, db) is not { } account)
+            return Results.Unauthorized();
+
         var errors = FindMissingData(request);
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
@@ -32,7 +36,16 @@ public static class DogEndpoints
             Sex = request.Sex,
             Collar = request.Collar,
             Description = request.Description,
-            Sightings = [new Sighting { Address = request.Address, Zone = request.Zone!, City = request.City! }],
+            Sightings =
+            [
+                new Sighting
+                {
+                    AccountId = account.Id,
+                    Address = request.Address,
+                    Zone = request.Zone!,
+                    City = request.City!,
+                },
+            ],
         });
         await db.SaveChangesAsync();
         return Results.Created();

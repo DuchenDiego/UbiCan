@@ -5,7 +5,9 @@ import { registerDog, sexes, sizes } from './dogs';
 import Input, { type FieldProps } from './Input';
 import { useSubmit } from './useSubmit';
 
-export default function DogForm({ onRegistered }: { onRegistered: () => void }) {
+type Props = { onRegistered: () => void; onSessionEnded: () => void };
+
+export default function DogForm({ onRegistered, onSessionEnded }: Props) {
   const [data, setData] = useState<Record<string, string>>({});
   const { errors, failed, sending, submit: send } = useSubmit();
 
@@ -16,6 +18,7 @@ export default function DogForm({ onRegistered }: { onRegistered: () => void }) 
         setData({});
         onRegistered();
       },
+      onSessionEnded,
     );
 
   const field = (name: string) => ({

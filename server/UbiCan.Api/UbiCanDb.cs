@@ -20,7 +20,11 @@ public class UbiCanDb(DbContextOptions<UbiCanDb> options) : DbContext(options)
     {
         // Los ids los genera el servidor, no la base de datos.
         model.Entity<Dog>().Property(dog => dog.Id).ValueGeneratedNever();
-        model.Entity<Sighting>().Property(sighting => sighting.Id).ValueGeneratedNever();
+        model.Entity<Sighting>(sighting =>
+        {
+            sighting.Property(s => s.Id).ValueGeneratedNever();
+            sighting.HasOne<Account>().WithMany().HasForeignKey(s => s.AccountId).OnDelete(DeleteBehavior.Restrict);
+        });
 
         model.Entity<Account>(account =>
         {

@@ -21,6 +21,9 @@ public class Sighting
 {
     public Guid Id { get; init; } = Guid.CreateVersion7();
     public Guid DogId { get; init; }
+
+    /// <summary>Quién lo registró. Solo para actuar ante un abuso: no incluir en ninguna respuesta.</summary>
+    public required Guid AccountId { get; init; }
     public string? Address { get; init; }
     public required string Zone { get; init; }
     public required string City { get; init; }
