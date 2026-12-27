@@ -18,7 +18,7 @@ App móvil y web para que la gente en Bolivia registre perritos vistos en la cal
 
 - **Identidad:** carnet y celular verificado obligatorios; email opcional. No se comprueba que el carnet sea auténtico.
 - **Carnet:** es un dato sensible, guardado para identificar a alguien si hay un abuso. Nunca se muestra en la app ni lo devuelve el servidor. Si se borra la cuenta, se conserva 6 meses y después se elimina; hay que avisarlo al registrarse.
-- **Acceso:** con contraseña (obligatoria, mínimo 8 caracteres) o con un código al celular. El código sirve también para quien olvidó la contraseña.
+- **Acceso:** con contraseña (obligatoria, mínimo 8 caracteres) o con un código al celular. El código sirve también para quien olvidó la contraseña. 5 fallos seguidos de contraseña bloquean el celular 15 minutos, tenga cuenta o no.
 - **Sesión:** cookie de 30 días, igual en web y móvil, que el código de la página no puede leer.
 - **Cuentas existentes:** solo se avisa que un carnet o celular ya tiene cuenta después de un código correcto, para no revelar quién usa UbiCan.
 - **Ficha y avistamientos separados:** una ficha por perrito, con muchos avistamientos de distintas personas.
