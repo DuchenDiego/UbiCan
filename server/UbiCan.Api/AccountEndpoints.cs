@@ -25,6 +25,7 @@ public static partial class AccountEndpoints
         app.MapPost("/api/accounts", Create);
         app.MapGet("/api/session", GetSession);
         app.MapPost("/api/session", OpenSession);
+        app.MapDelete("/api/session", CloseSession);
     }
 
     private static async Task<IResult> SendCode(
@@ -166,6 +167,13 @@ public static partial class AccountEndpoints
     {
         var account = await FindSignedIn(user, db);
         return account is null ? Results.NoContent() : Results.Ok(new SessionUser(account.FullName));
+    }
+
+    /// <summary>Cierra la sesión solo en el dispositivo que lo pide.</summary>
+    private static async Task CloseSession(HttpContext http)
+    {
+        await http.SignOutAsync();
+        http.Response.StatusCode = StatusCodes.Status204NoContent;
     }
 
     /// <summary>La cuenta conectada, o null si no hay sesión.</summary>

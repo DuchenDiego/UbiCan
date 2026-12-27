@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import { KeyboardAvoidingView, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
-import { getSession, type User } from './account';
+import { Alert, KeyboardAvoidingView, ScrollView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { getSession, signOut, type User } from './account';
 import Button from './Button';
 import DogForm from './DogForm';
 import DogList from './DogList';
@@ -11,6 +11,7 @@ import SignUp from './SignUp';
 export default function App() {
   const [user, setUser] = useState<User | null>();
   const [page, setPage] = useState<'home' | 'sign-up' | 'sign-in'>('home');
+  const [signOutFailed, setSignOutFailed] = useState(false);
   const [sessionEnded, setSessionEnded] = useState(false);
   const [dogs, setDogs] = useState<Dog[]>();
   const [failed, setFailed] = useState(false);
@@ -40,7 +41,25 @@ export default function App() {
   async function finishSigningIn() {
     await loadSession();
     setSessionEnded(false);
+    setSignOutFailed(false);
     setPage('home');
+  }
+
+  function confirmSignOut() {
+    Alert.alert('¿Cerrar tu sesión?', 'Se perderá lo que no hayas registrado.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Cerrar sesión', onPress: () => void closeSession() },
+    ]);
+  }
+
+  async function closeSession() {
+    setSignOutFailed(false);
+    try {
+      await signOut();
+      setUser(null);
+    } catch {
+      setSignOutFailed(true);
+    }
   }
 
   function endSession() {
@@ -59,9 +78,19 @@ export default function App() {
       >
         <View style={styles.header}>
           <Text style={styles.title}>UbiCan</Text>
-          {user && <Text style={styles.user}>{`Hola, ${user.fullName}`}</Text>}
           {page !== 'home' && <Button text="Volver" onPress={() => setPage('home')} secondary />}
         </View>
+        {user && (
+          <View style={styles.header}>
+            <Text style={styles.user}>{`Hola, ${user.fullName}`}</Text>
+            <Button text="Cerrar sesión" onPress={confirmSignOut} secondary />
+          </View>
+        )}
+        {user && signOutFailed && (
+          <Text accessibilityRole="alert" style={styles.error}>
+            No se pudo cerrar la sesión. Revisa tu conexión e inténtalo de nuevo.
+          </Text>
+        )}
         {user === null && page === 'home' && (
           <View style={styles.actions}>
             <Button text="Entrar" onPress={() => setPage('sign-in')} />

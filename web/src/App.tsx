@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getSession, type User } from './account'
+import { getSession, signOut, type User } from './account'
 import DogForm from './DogForm'
 import DogList from './DogList'
 import { getDogs, type Dog } from './dogs'
@@ -9,6 +9,7 @@ import SignUp from './SignUp'
 export default function App() {
   const [user, setUser] = useState<User | null>()
   const [page, setPage] = useState<'home' | 'sign-up' | 'sign-in'>('home')
+  const [signOutFailed, setSignOutFailed] = useState(false)
   const [sessionEnded, setSessionEnded] = useState(false)
   const [dogs, setDogs] = useState<Dog[]>()
   const [failed, setFailed] = useState(false)
@@ -43,7 +44,19 @@ export default function App() {
   async function finishSigningIn() {
     await loadSession()
     setSessionEnded(false)
+    setSignOutFailed(false)
     setPage('home')
+  }
+
+  async function confirmSignOut() {
+    if (!window.confirm('¿Cerrar tu sesión? Se perderá lo que no hayas registrado.')) return
+    setSignOutFailed(false)
+    try {
+      await signOut()
+      setUser(null)
+    } catch {
+      setSignOutFailed(true)
+    }
   }
 
   function endSession() {
@@ -55,7 +68,14 @@ export default function App() {
     <main>
       <header>
         <h1>UbiCan</h1>
-        {user && <p>Hola, {user.fullName}</p>}
+        {user && (
+          <div className="actions">
+            <p>Hola, {user.fullName}</p>
+            <button className="secondary" onClick={confirmSignOut}>
+              Cerrar sesión
+            </button>
+          </div>
+        )}
         {user === null && page === 'home' && (
           <div className="actions">
             <button onClick={() => setPage('sign-in')}>Entrar</button>
@@ -70,6 +90,9 @@ export default function App() {
           </button>
         )}
       </header>
+      {user && signOutFailed && (
+        <p role="alert">No se pudo cerrar la sesión. Revisa tu conexión e inténtalo de nuevo.</p>
+      )}
       {page === 'sign-in' && (
         <section>
           <h2>Entra a tu cuenta</h2>

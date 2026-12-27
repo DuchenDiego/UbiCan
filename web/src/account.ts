@@ -9,6 +9,11 @@ export async function getSession(): Promise<User | null> {
   return response.status === 204 ? null : response.json()
 }
 
+export async function signOut() {
+  const response = await fetch('/api/session', { method: 'DELETE' })
+  if (!response.ok) throw new Error(`Error ${response.status} al cerrar la sesión`)
+}
+
 export const requestCode = (data: Record<string, string>) => post('/api/accounts/code', data)
 
 export const signIn = (data: Record<string, string>) => post('/api/session', data)
