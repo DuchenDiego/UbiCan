@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
+using static UbiCan.Api.Tests.AccountSteps;
 
 namespace UbiCan.Api.Tests;
 
@@ -239,48 +240,5 @@ public class AccountsTests(PostgresFixture postgres) : IClassFixture<PostgresFix
         await CreateAccount(server, SignUpData());
 
         Assert.Null(await SignedInName(server.CreateClient()));
-    }
-
-
-    // --- ayudas ---
-
-    private static JsonObject SignUpData() => new()
-    {
-        ["idCard"] = "1234567-1A",
-        ["fullName"] = "Ana Flores",
-        ["phone"] = "71234567",
-        ["password"] = "perrito-feliz",
-    };
-
-    private static Task<HttpResponseMessage> Create(HttpClient client, JsonObject data, string code)
-    {
-        var body = data.DeepClone().AsObject();
-        body["code"] = code;
-        return client.PostAsJsonAsync("/api/accounts", body);
-    }
-
-    private static async Task CreateAccount(SignUpServer server, JsonObject data)
-    {
-        var client = server.CreateClient();
-        (await Create(client, data, await server.RequestCode(client, data))).EnsureSuccessStatusCode();
-    }
-
-    private static string WrongCode(string code) => code == "000000" ? "111111" : "000000";
-
-    private static async Task<string?> SignedInName(HttpClient client)
-    {
-        var response = await client.GetAsync("/api/session");
-        response.EnsureSuccessStatusCode();
-        return response.StatusCode == HttpStatusCode.NoContent
-            ? null
-            : (await response.Content.ReadFromJsonAsync<JsonObject>())!["fullName"]!.GetValue<string>();
-    }
-
-    /// <summary>Los errores de una respuesta 400, por campo.</summary>
-    private static async Task<Dictionary<string, string>> Errors(HttpResponseMessage response)
-    {
-        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-        var body = await response.Content.ReadFromJsonAsync<JsonObject>();
-        return body!["errors"]!.AsObject().ToDictionary(e => e.Key, e => e.Value![0]!.GetValue<string>());
     }
 }
