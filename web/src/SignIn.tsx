@@ -1,27 +1,15 @@
-import { useState, type FormEvent } from 'react'
+import { type FormEvent } from 'react'
 import { signIn } from './account'
-import type { FieldErrors } from './api'
 import Field from './Field'
+import { useSubmit } from './useSubmit'
 
 export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
-  const [errors, setErrors] = useState<FieldErrors>({})
-  const [failed, setFailed] = useState(false)
-  const [sending, setSending] = useState(false)
+  const { errors, failed, sending, submit: send } = useSubmit()
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const data = Object.fromEntries(new FormData(event.currentTarget)) as Record<string, string>
-    setSending(true)
-    setFailed(false)
-    try {
-      const found = await signIn(data)
-      setErrors(found)
-      if (Object.keys(found).length === 0) onSignedIn()
-    } catch {
-      setFailed(true)
-    } finally {
-      setSending(false)
-    }
+    void send(() => signIn(data), onSignedIn)
   }
 
   return (

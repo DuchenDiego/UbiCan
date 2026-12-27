@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { createAccount, requestCode } from './account';
-import type { FieldErrors } from './api';
 import Button from './Button';
 import Input from './Input';
+import { useSubmit } from './useSubmit';
 
 const idCardHint =
   'Solo lo usamos para identificarte si hay un abuso; nadie lo ve en la app. Si borras tu cuenta, lo guardamos 6 meses y después lo eliminamos.';
@@ -12,29 +12,16 @@ const idCardHint =
 export default function SignUp({ onCreated }: { onCreated: () => void }) {
   const [data, setData] = useState<Record<string, string>>({});
   const [codeSentTo, setCodeSentTo] = useState<string>();
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [failed, setFailed] = useState(false);
-  const [sending, setSending] = useState(false);
-
-  async function send(action: typeof requestCode, onDone: () => void) {
-    setSending(true);
-    setFailed(false);
-    try {
-      const found = await action(data);
-      setErrors(found);
-      if (Object.keys(found).length === 0) onDone();
-    } catch {
-      setFailed(true);
-    } finally {
-      setSending(false);
-    }
-  }
+  const { errors, failed, sending, submit: send } = useSubmit();
 
   const sendCode = () =>
-    send(requestCode, () => {
-      setCodeSentTo(data.phone);
-      setData((current) => ({ ...current, code: '' }));
-    });
+    send(
+      () => requestCode(data),
+      () => {
+        setCodeSentTo(data.phone);
+        setData((current) => ({ ...current, code: '' }));
+      },
+    );
 
   const field = (name: string) => ({
     value: data[name] ?? '',
@@ -75,7 +62,7 @@ export default function SignUp({ onCreated }: { onCreated: () => void }) {
       )}
       {codeSentTo ? (
         <>
-          <Button text="Crear cuenta" onPress={() => void send(createAccount, onCreated)} disabled={sending} />
+          <Button text="Crear cuenta" onPress={() => void send(() => createAccount(data), onCreated)} disabled={sending} />
           <Button text="Enviar otro código" onPress={() => void sendCode()} disabled={sending} secondary />
         </>
       ) : (

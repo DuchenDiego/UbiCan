@@ -1,7 +1,7 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { createAccount, requestCode } from './account'
-import type { FieldErrors } from './api'
 import Field from './Field'
+import { useSubmit } from './useSubmit'
 
 const idCardHint =
   'Solo lo usamos para identificarte si hay un abuso; nadie lo ve en la app. Si borras tu cuenta, lo guardamos 6 meses y después lo eliminamos.'
@@ -10,35 +10,27 @@ const idCardHint =
 export default function SignUp({ onCreated }: { onCreated: () => void }) {
   const form = useRef<HTMLFormElement>(null)
   const [codeSentTo, setCodeSentTo] = useState<string>()
-  const [errors, setErrors] = useState<FieldErrors>({})
-  const [failed, setFailed] = useState(false)
-  const [sending, setSending] = useState(false)
+  const { errors, failed, sending, submit: send } = useSubmit()
 
-  async function send(action: typeof requestCode, onDone: (data: Record<string, string>) => void) {
-    const data = Object.fromEntries(new FormData(form.current!)) as Record<string, string>
-    setSending(true)
-    setFailed(false)
-    try {
-      const found = await action(data)
-      setErrors(found)
-      if (Object.keys(found).length === 0) onDone(data)
-    } catch {
-      setFailed(true)
-    } finally {
-      setSending(false)
-    }
+  const formData = () => Object.fromEntries(new FormData(form.current!)) as Record<string, string>
+
+  function sendCode() {
+    const data = formData()
+    void send(
+      () => requestCode(data),
+      () => {
+        setCodeSentTo(data.phone)
+        const code = form.current?.elements.namedItem('code')
+        if (code instanceof HTMLInputElement) code.value = ''
+      },
+    )
   }
-
-  const sendCode = () =>
-    send(requestCode, (data) => {
-      setCodeSentTo(data.phone)
-      const code = form.current?.elements.namedItem('code')
-      if (code instanceof HTMLInputElement) code.value = ''
-    })
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    void (codeSentTo ? send(createAccount, onCreated) : sendCode())
+    if (!codeSentTo) return sendCode()
+    const data = formData()
+    void send(() => createAccount(data), onCreated)
   }
 
   return (
@@ -64,7 +56,7 @@ export default function SignUp({ onCreated }: { onCreated: () => void }) {
       <div className="actions">
         <button disabled={sending}>{codeSentTo ? 'Crear cuenta' : 'Enviar código'}</button>
         {codeSentTo && (
-          <button type="button" className="secondary" disabled={sending} onClick={() => void sendCode()}>
+          <button type="button" className="secondary" disabled={sending} onClick={sendCode}>
             Enviar otro código
           </button>
         )}

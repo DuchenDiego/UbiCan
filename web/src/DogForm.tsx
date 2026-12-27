@@ -1,29 +1,22 @@
-import { useState, type FormEvent } from 'react'
-import type { FieldErrors } from './api'
+import { type FormEvent } from 'react'
 import { registerDog, sexes, sizes } from './dogs'
 import Field, { inputProps, type FieldProps } from './Field'
+import { useSubmit } from './useSubmit'
 
 export default function DogForm({ onRegistered }: { onRegistered: () => void }) {
-  const [errors, setErrors] = useState<FieldErrors>({})
-  const [failed, setFailed] = useState(false)
-  const [sending, setSending] = useState(false)
+  const { errors, failed, sending, submit: send } = useSubmit()
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = event.currentTarget
-    setSending(true)
-    setFailed(false)
-    try {
-      const found = await registerDog(Object.fromEntries(new FormData(form)) as Record<string, string>)
-      setErrors(found)
-      if (Object.keys(found).length > 0) return
-      form.reset()
-      onRegistered()
-    } catch {
-      setFailed(true)
-    } finally {
-      setSending(false)
-    }
+    const data = Object.fromEntries(new FormData(form)) as Record<string, string>
+    void send(
+      () => registerDog(data),
+      () => {
+        form.reset()
+        onRegistered()
+      },
+    )
   }
 
   return (

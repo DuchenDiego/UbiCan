@@ -1,30 +1,16 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { signIn } from './account';
-import type { FieldErrors } from './api';
 import Button from './Button';
 import Input from './Input';
+import { useSubmit } from './useSubmit';
 
 export default function SignIn({ onSignedIn }: { onSignedIn: () => void }) {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [failed, setFailed] = useState(false);
-  const [sending, setSending] = useState(false);
+  const { errors, failed, sending, submit: send } = useSubmit();
 
-  async function submit() {
-    setSending(true);
-    setFailed(false);
-    try {
-      const found = await signIn({ phone, password });
-      setErrors(found);
-      if (Object.keys(found).length === 0) onSignedIn();
-    } catch {
-      setFailed(true);
-    } finally {
-      setSending(false);
-    }
-  }
+  const submit = () => send(() => signIn({ phone, password }), onSignedIn);
 
   return (
     <View style={styles.form}>

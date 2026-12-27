@@ -1,31 +1,22 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import type { FieldErrors } from './api';
 import Button from './Button';
 import { registerDog, sexes, sizes } from './dogs';
 import Input, { type FieldProps } from './Input';
+import { useSubmit } from './useSubmit';
 
 export default function DogForm({ onRegistered }: { onRegistered: () => void }) {
   const [data, setData] = useState<Record<string, string>>({});
-  const [errors, setErrors] = useState<FieldErrors>({});
-  const [failed, setFailed] = useState(false);
-  const [sending, setSending] = useState(false);
+  const { errors, failed, sending, submit: send } = useSubmit();
 
-  async function submit() {
-    setSending(true);
-    setFailed(false);
-    try {
-      const found = await registerDog(data);
-      setErrors(found);
-      if (Object.keys(found).length > 0) return;
-      setData({});
-      onRegistered();
-    } catch {
-      setFailed(true);
-    } finally {
-      setSending(false);
-    }
-  }
+  const submit = () =>
+    send(
+      () => registerDog(data),
+      () => {
+        setData({});
+        onRegistered();
+      },
+    );
 
   const field = (name: string) => ({
     value: data[name] ?? '',
