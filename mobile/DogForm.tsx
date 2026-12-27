@@ -1,6 +1,9 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { registerDog, sexes, sizes, type FieldErrors } from './dogs';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { FieldErrors } from './api';
+import Button from './Button';
+import { registerDog, sexes, sizes } from './dogs';
+import Input, { type FieldProps } from './Input';
 
 export default function DogForm({ onRegistered }: { onRegistered: () => void }) {
   const [data, setData] = useState<Record<string, string>>({});
@@ -46,26 +49,7 @@ export default function DogForm({ onRegistered }: { onRegistered: () => void }) 
           No se pudo registrar. Revisa tu conexión e inténtalo de nuevo.
         </Text>
       )}
-      <Pressable
-        accessibilityRole="button"
-        disabled={sending}
-        onPress={submit}
-        style={[styles.button, sending && styles.sending]}
-      >
-        <Text style={styles.buttonText}>Registrar perrito</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-type FieldProps = { label: string; value: string; error?: string; onChange: (value: string) => void };
-
-function Input({ label, value, error, onChange }: FieldProps) {
-  return (
-    <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} value={value} onChangeText={onChange} style={styles.input} />
-      {error && <Text style={styles.error}>{error}</Text>}
+      <Button text="Registrar perrito" onPress={submit} disabled={sending} />
     </View>
   );
 }
@@ -83,7 +67,7 @@ function Choice({ label, value, error, onChange, options }: FieldProps & { optio
             onPress={() => onChange(option)}
             style={[styles.option, value === option && styles.chosen]}
           >
-            <Text style={value === option && styles.buttonText}>{text}</Text>
+            <Text style={value === option && styles.chosenText}>{text}</Text>
           </Pressable>
         ))}
       </View>
@@ -96,12 +80,9 @@ const styles = StyleSheet.create({
   form: { gap: 14 },
   field: { gap: 4 },
   label: { fontWeight: '600' },
-  input: { backgroundColor: 'white', borderWidth: 1, borderColor: '#cfd8d3', borderRadius: 6, padding: 12, fontSize: 16 },
   options: { flexDirection: 'row', gap: 8 },
   option: { flex: 1, alignItems: 'center', padding: 12, backgroundColor: 'white', borderWidth: 1, borderColor: '#cfd8d3', borderRadius: 6 },
   chosen: { backgroundColor: '#1f6f54', borderColor: '#1f6f54' },
   error: { color: '#b3261e' },
-  button: { alignItems: 'center', padding: 14, borderRadius: 6, backgroundColor: '#1f6f54' },
-  sending: { opacity: 0.6 },
-  buttonText: { color: 'white', fontWeight: '600' },
+  chosenText: { color: 'white', fontWeight: '600' },
 });

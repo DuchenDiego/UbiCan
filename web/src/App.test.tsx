@@ -7,7 +7,8 @@ const negro = { id: '1', size: 'small', color: 'Negro', zone: 'Equipetrol', city
 
 /** Servidor simulado: guarda lo que se registra, o lo rechaza si se le indican errores. */
 function fakeServer(dogs: object[], errors?: Record<string, string[]>) {
-  vi.stubGlobal('fetch', async (_url: string, options?: RequestInit) => {
+  vi.stubGlobal('fetch', async (url: string, options?: RequestInit) => {
+    if (url === '/api/session') return new Response(null, { status: 204 })
     if (options?.method !== 'POST') return Response.json(dogs)
     if (errors) return Response.json({ errors }, { status: 400 })
     dogs.unshift({ id: String(dogs.length + 1), ...JSON.parse(String(options.body)) })

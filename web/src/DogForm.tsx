@@ -1,5 +1,7 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
-import { registerDog, sexes, sizes, type FieldErrors } from './dogs'
+import { useState, type FormEvent } from 'react'
+import type { FieldErrors } from './api'
+import { registerDog, sexes, sizes } from './dogs'
+import Field, { inputProps, type FieldProps } from './Field'
 
 export default function DogForm({ onRegistered }: { onRegistered: () => void }) {
   const [errors, setErrors] = useState<FieldErrors>({})
@@ -42,30 +44,6 @@ export default function DogForm({ onRegistered }: { onRegistered: () => void }) 
       {failed && <p role="alert">No se pudo registrar. Revisa tu conexión e inténtalo de nuevo.</p>}
       <button disabled={sending}>Registrar perrito</button>
     </form>
-  )
-}
-
-type FieldProps = { name: string; errors: FieldErrors }
-
-/** Marca el campo con error y lo enlaza a su mensaje, también para lectores de pantalla. */
-const inputProps = ({ name, errors }: FieldProps) => ({
-  id: name,
-  name,
-  'aria-invalid': name in errors,
-  'aria-describedby': name in errors ? `${name}-error` : undefined,
-})
-
-function Field({ label, children, ...field }: FieldProps & { label: string; children?: ReactNode }) {
-  return (
-    <div className="field">
-      <label htmlFor={field.name}>{label}</label>
-      {children ?? <input {...inputProps(field)} />}
-      {field.name in field.errors && (
-        <p id={`${field.name}-error`} className="error">
-          {field.errors[field.name].join(' ')}
-        </p>
-      )}
-    </div>
   )
 }
 

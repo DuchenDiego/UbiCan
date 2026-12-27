@@ -6,7 +6,8 @@ const negro = { id: '1', size: 'small', color: 'Negro', zone: 'Equipetrol', city
 /** Servidor simulado: guarda lo que se registra, o lo rechaza si se le indican errores. */
 function fakeServer(dogs: object[], errors?: Record<string, string[]>) {
   const reply = (status: number, body?: unknown) => ({ ok: status < 400, status, json: async () => body });
-  globalThis.fetch = (async (_url: string, options?: { method?: string; body?: string }) => {
+  globalThis.fetch = (async (url: string, options?: { method?: string; body?: string }) => {
+    if (url.endsWith('/api/session')) return reply(204);
     if (options?.method !== 'POST') return reply(200, [...dogs]);
     if (errors) return reply(400, { errors });
     dogs.unshift({ id: String(dogs.length + 1), ...JSON.parse(options.body!) });

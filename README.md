@@ -23,6 +23,9 @@ cd mobile && npm install && npm run android   # móvil, en el emulador de Androi
 
 El servidor crea y actualiza las tablas al arrancar.
 
+Para crear una cuenta en desarrollo, el código no llega al celular: aparece en la terminal del servidor
+como `Código para 71234567: 123456`.
+
 ### En un teléfono real
 
 El teléfono y la computadora deben estar en la misma red. Arranca el servidor con

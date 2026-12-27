@@ -6,6 +6,8 @@ public class UbiCanDb(DbContextOptions<UbiCanDb> options) : DbContext(options)
 {
     public DbSet<Dog> Dogs => Set<Dog>();
     public DbSet<Sighting> Sightings => Set<Sighting>();
+    public DbSet<Account> Accounts => Set<Account>();
+    public DbSet<VerificationCode> VerificationCodes => Set<VerificationCode>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configuration)
     {
@@ -18,5 +20,13 @@ public class UbiCanDb(DbContextOptions<UbiCanDb> options) : DbContext(options)
         // Los ids los genera el servidor, no la base de datos.
         model.Entity<Dog>().Property(dog => dog.Id).ValueGeneratedNever();
         model.Entity<Sighting>().Property(sighting => sighting.Id).ValueGeneratedNever();
+
+        model.Entity<Account>(account =>
+        {
+            account.Property(a => a.Id).ValueGeneratedNever();
+            account.HasIndex(a => a.IdCard).IsUnique();
+            account.HasIndex(a => a.Phone).IsUnique();
+        });
+        model.Entity<VerificationCode>().HasKey(code => code.Phone);
     }
 }
