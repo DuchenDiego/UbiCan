@@ -12,6 +12,8 @@ namespace UbiCan.Api;
 public record SignUpRequest(
     string? IdCard, string? FullName, string? Phone, string? Password, string? Email, string? Code);
 
+public record SignInRequest(string? Phone, string? Password);
+
 /// <summary>Lo único que se devuelve de una cuenta: nunca el carnet.</summary>
 public record SessionUser(string FullName);
 
@@ -22,6 +24,7 @@ public static partial class AccountEndpoints
         app.MapPost("/api/accounts/code", SendCode);
         app.MapPost("/api/accounts", Create);
         app.MapGet("/api/session", GetSession);
+        app.MapPost("/api/session", OpenSession);
     }
 
     private static async Task<IResult> SendCode(
@@ -86,6 +89,47 @@ public static partial class AccountEndpoints
         return Results.Created((string?)null, new SessionUser(account.FullName));
     }
 
+    private static async Task<IResult> OpenSession(
+        SignInRequest request, UbiCanDb db, IPasswordHasher<object> hasher, TimeProvider clock, HttpContext http)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (FindPhoneError(request.Phone) is { } phoneError) errors["phone"] = [phoneError];
+        if (string.IsNullOrWhiteSpace(request.Password)) errors["password"] = ["Falta la contraseña"];
+        if (errors.Count > 0)
+            return Results.ValidationProblem(errors);
+
+        var phone = NormalizePhone(request.Phone)!;
+        if (!await CountSignInAttempt(phone, db, clock))
+            return Error("password", "Demasiados intentos. Hay que esperar 15 minutos para volver a intentar");
+
+        var account = await db.Accounts.SingleOrDefaultAsync(a => a.Phone == phone);
+        if (account is null)
+            hasher.HashPassword(request, request.Password!); // tarda lo mismo que comprobar una, para no revelar que no hay cuenta
+        if (account is null || hasher.VerifyHashedPassword(account, account.PasswordHash, request.Password!)
+            == PasswordVerificationResult.Failed)
+            return Error("password", "El celular o la contraseña no son correctos");
+
+        await db.SignInAttempts.Where(attempts => attempts.Phone == phone).ExecuteDeleteAsync();
+        await SignIn(http, account);
+        return Results.Ok(new SessionUser(account.FullName));
+    }
+
+    /// <summary>
+    /// Cuenta el intento, o devuelve false si el celular está bloqueado. Se hace antes de comprobar la contraseña y
+    /// en una sola instrucción, para que probar muchas a la vez no salte el límite.
+    /// </summary>
+    private static async Task<bool> CountSignInAttempt(string phone, UbiCanDb db, TimeProvider clock)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        var counted = await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO "SignInAttempts" AS saved ("Phone", "Count", "LastAt") VALUES ({phone}, 1, {now})
+            ON CONFLICT ("Phone") DO UPDATE SET "LastAt" = {now},
+                "Count" = CASE WHEN saved."Count" < {SignInAttempts.Max} THEN saved."Count" + 1 ELSE 1 END
+            WHERE saved."Count" < {SignInAttempts.Max} OR saved."LastAt" <= {now - SignInAttempts.BlockTime}
+            """);
+        return counted == 1;
+    }
+
     private static IResult Error(string field, string message) =>
         Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
 
@@ -137,9 +181,7 @@ public static partial class AccountEndpoints
 
         if (string.IsNullOrWhiteSpace(request.FullName)) errors["fullName"] = ["Falta el nombre completo"];
 
-        if (string.IsNullOrWhiteSpace(request.Phone)) errors["phone"] = ["Falta el celular"];
-        else if (NormalizePhone(request.Phone) is null)
-            errors["phone"] = ["Escribe los 8 números del celular. Empieza con 6 o 7"];
+        if (FindPhoneError(request.Phone) is { } phoneError) errors["phone"] = [phoneError];
 
         if (string.IsNullOrWhiteSpace(request.Password)) errors["password"] = ["Falta la contraseña"];
         else if (request.Password.Length < 8)
@@ -147,6 +189,11 @@ public static partial class AccountEndpoints
 
         return errors;
     }
+
+    private static string? FindPhoneError(string? phone) =>
+        string.IsNullOrWhiteSpace(phone) ? "Falta el celular"
+        : NormalizePhone(phone) is null ? "Escribe los 8 números del celular. Empieza con 6 o 7"
+        : null;
 
     /// <summary>El carnet escrito siempre igual (1234567-1A), o null si no es válido.</summary>
     private static string? NormalizeIdCard(string? text)

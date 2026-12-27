@@ -119,6 +119,22 @@ namespace UbiCan.Api.Migrations
                     b.ToTable("Sightings");
                 });
 
+            modelBuilder.Entity("UbiCan.Api.SignInAttempts", b =>
+                {
+                    b.Property<string>("Phone")
+                        .HasColumnType("text");
+
+                    b.Property<int>("Count")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("LastAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Phone");
+
+                    b.ToTable("SignInAttempts");
+                });
+
             modelBuilder.Entity("UbiCan.Api.VerificationCode", b =>
                 {
                     b.Property<string>("Phone")

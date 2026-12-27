@@ -8,6 +8,7 @@ public class UbiCanDb(DbContextOptions<UbiCanDb> options) : DbContext(options)
     public DbSet<Sighting> Sightings => Set<Sighting>();
     public DbSet<Account> Accounts => Set<Account>();
     public DbSet<VerificationCode> VerificationCodes => Set<VerificationCode>();
+    public DbSet<SignInAttempts> SignInAttempts => Set<SignInAttempts>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configuration)
     {
@@ -28,5 +29,6 @@ public class UbiCanDb(DbContextOptions<UbiCanDb> options) : DbContext(options)
             account.HasIndex(a => a.Phone).IsUnique();
         });
         model.Entity<VerificationCode>().HasKey(code => code.Phone);
+        model.Entity<SignInAttempts>().HasKey(attempts => attempts.Phone);
     }
 }

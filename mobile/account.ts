@@ -11,5 +11,7 @@ export async function getSession(): Promise<User | null> {
 
 export const requestCode = (data: Record<string, string>) => post('/api/accounts/code', data);
 
+export const signIn = (data: Record<string, string>) => post('/api/session', data);
+
 /** Crea la cuenta y deja la sesión iniciada. */
 export const createAccount = (data: Record<string, string>) => post('/api/accounts', data);

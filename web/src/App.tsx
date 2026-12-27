@@ -3,11 +3,12 @@ import { getSession, type User } from './account'
 import DogForm from './DogForm'
 import DogList from './DogList'
 import { getDogs, type Dog } from './dogs'
+import SignIn from './SignIn'
 import SignUp from './SignUp'
 
 export default function App() {
   const [user, setUser] = useState<User | null>()
-  const [signingUp, setSigningUp] = useState(false)
+  const [page, setPage] = useState<'home' | 'sign-up' | 'sign-in'>('home')
   const [dogs, setDogs] = useState<Dog[]>()
   const [failed, setFailed] = useState(false)
 
@@ -31,16 +32,16 @@ export default function App() {
   // Cada pantalla empieza desde arriba.
   useEffect(() => {
     window.scrollTo(0, 0)
-  }, [signingUp])
+  }, [page])
 
   useEffect(() => {
     void loadSession()
     void loadDogs()
   }, [])
 
-  async function finishSignUp() {
+  async function finishSigningIn() {
     await loadSession()
-    setSigningUp(false)
+    setPage('home')
   }
 
   return (
@@ -48,19 +49,39 @@ export default function App() {
       <header>
         <h1>UbiCan</h1>
         {user && <p>Hola, {user.fullName}</p>}
-        {user === null && !signingUp && <button onClick={() => setSigningUp(true)}>Crear cuenta</button>}
-        {signingUp && (
-          <button className="secondary" onClick={() => setSigningUp(false)}>
+        {user === null && page === 'home' && (
+          <div className="actions">
+            <button onClick={() => setPage('sign-in')}>Entrar</button>
+            <button className="secondary" onClick={() => setPage('sign-up')}>
+              Crear cuenta
+            </button>
+          </div>
+        )}
+        {page !== 'home' && (
+          <button className="secondary" onClick={() => setPage('home')}>
             Volver
           </button>
         )}
       </header>
-      {signingUp ? (
+      {page === 'sign-in' && (
+        <section>
+          <h2>Entra a tu cuenta</h2>
+          <SignIn onSignedIn={finishSigningIn} />
+        </section>
+      )}
+      {page === 'sign-up' && (
         <section>
           <h2>Crea tu cuenta</h2>
-          <SignUp onCreated={finishSignUp} />
+          <SignUp onCreated={finishSigningIn} />
+          <p className="switch">
+            ¿Ya tienes cuenta?
+            <button className="secondary" onClick={() => setPage('sign-in')}>
+              Entrar
+            </button>
+          </p>
         </section>
-      ) : (
+      )}
+      {page === 'home' && (
         <>
           <section>
             <h2>¿Viste un perrito en la calle?</h2>

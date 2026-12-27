@@ -24,3 +24,14 @@ public class VerificationCode
     public DateTime ExpiresAt { get; set; }
     public int FailedAttempts { get; set; }
 }
+
+/// <summary>Los intentos seguidos de entrar con un celular, tenga cuenta o no. Entrar correctamente los borra.</summary>
+public class SignInAttempts
+{
+    public const int Max = 5;
+    public static readonly TimeSpan BlockTime = TimeSpan.FromMinutes(15);
+
+    public required string Phone { get; init; }
+    public int Count { get; set; }
+    public DateTime LastAt { get; set; }
+}

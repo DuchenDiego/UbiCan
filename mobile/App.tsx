@@ -5,11 +5,12 @@ import Button from './Button';
 import DogForm from './DogForm';
 import DogList from './DogList';
 import { getDogs, type Dog } from './dogs';
+import SignIn from './SignIn';
 import SignUp from './SignUp';
 
 export default function App() {
   const [user, setUser] = useState<User | null>();
-  const [signingUp, setSigningUp] = useState(false);
+  const [page, setPage] = useState<'home' | 'sign-up' | 'sign-in'>('home');
   const [dogs, setDogs] = useState<Dog[]>();
   const [failed, setFailed] = useState(false);
 
@@ -35,9 +36,9 @@ export default function App() {
     void loadDogs();
   }, []);
 
-  async function finishSignUp() {
+  async function finishSigningIn() {
     await loadSession();
-    setSigningUp(false);
+    setPage('home');
   }
 
   return (
@@ -45,22 +46,36 @@ export default function App() {
       <StatusBar barStyle="dark-content" />
       {/* La key distinta hace que cada pantalla empiece desde arriba. */}
       <ScrollView
-        key={signingUp ? 'sign-up' : 'home'}
+        key={page}
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.header}>
           <Text style={styles.title}>UbiCan</Text>
           {user && <Text style={styles.user}>{`Hola, ${user.fullName}`}</Text>}
-          {user === null && !signingUp && <Button text="Crear cuenta" onPress={() => setSigningUp(true)} />}
-          {signingUp && <Button text="Volver" onPress={() => setSigningUp(false)} secondary />}
+          {page !== 'home' && <Button text="Volver" onPress={() => setPage('home')} secondary />}
         </View>
-        {signingUp ? (
+        {user === null && page === 'home' && (
+          <View style={styles.actions}>
+            <Button text="Entrar" onPress={() => setPage('sign-in')} />
+            <Button text="Crear cuenta" onPress={() => setPage('sign-up')} secondary />
+          </View>
+        )}
+        {page === 'sign-in' && (
+          <>
+            <Text style={styles.heading}>Entra a tu cuenta</Text>
+            <SignIn onSignedIn={finishSigningIn} />
+          </>
+        )}
+        {page === 'sign-up' && (
           <>
             <Text style={styles.heading}>Crea tu cuenta</Text>
-            <SignUp onCreated={finishSignUp} />
+            <SignUp onCreated={finishSigningIn} />
+            <Text style={styles.switch}>¿Ya tienes cuenta?</Text>
+            <Button text="Entrar" onPress={() => setPage('sign-in')} secondary />
           </>
-        ) : (
+        )}
+        {page === 'home' && (
           <>
             <Text style={styles.heading}>¿Viste un perrito en la calle?</Text>
             <DogForm onRegistered={loadDogs} />
@@ -83,6 +98,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#f5f7f5' },
   content: { padding: 16, paddingTop: (StatusBar.currentHeight ?? 0) + 16, paddingBottom: 64, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  actions: { flexDirection: 'row', gap: 12 },
+  switch: { marginTop: 12 },
   user: { flexShrink: 1 },
   title: { fontSize: 30, fontWeight: '700', color: '#1f6f54' },
   heading: { fontSize: 20, fontWeight: '700', marginTop: 12 },
