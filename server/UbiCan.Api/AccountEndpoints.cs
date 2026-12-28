@@ -1,5 +1,4 @@
 using System.Security.Claims;
-using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -39,23 +38,8 @@ public static partial class AccountEndpoints
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
 
-        await IssueCode(NormalizePhone(request.Phone)!, db, sender, hasher, clock);
+        await PhoneCodes.Issue(NormalizePhone(request.Phone)!, db, sender, hasher, clock);
         return Results.NoContent();
-    }
-
-    private static async Task IssueCode(
-        string phone, UbiCanDb db, ICodeSender sender, IPasswordHasher<object> hasher, TimeProvider clock)
-    {
-        var code = RandomNumberGenerator.GetInt32(1_000_000).ToString("D6");
-        var saved = await db.VerificationCodes.FindAsync(phone);
-        if (saved is null)
-            db.VerificationCodes.Add(saved = new VerificationCode { Phone = phone, CodeHash = "" });
-        saved.CodeHash = hasher.HashPassword(saved, code);
-        saved.ExpiresAt = clock.GetUtcNow().UtcDateTime + VerificationCode.Lifetime;
-        saved.FailedAttempts = 0;
-        await db.SaveChangesAsync();
-
-        await sender.Send(phone, code);
     }
 
     private static async Task<IResult> Create(
@@ -68,7 +52,7 @@ public static partial class AccountEndpoints
         var phone = NormalizePhone(request.Phone)!;
         var idCard = NormalizeIdCard(request.IdCard)!;
 
-        if (await FindCodeError(phone, request.Code, db, hasher, clock) is { } codeError)
+        if (await PhoneCodes.FindError(phone, request.Code, db, hasher, clock) is { } codeError)
             return Error("code", codeError);
 
         // Solo se avisa con el código correcto: si no, cualquiera podría averiguar quién usa UbiCan.
@@ -130,7 +114,7 @@ public static partial class AccountEndpoints
         if (FindPhoneError(request.Phone) is { } phoneError)
             return Error("phone", phoneError);
 
-        await IssueCode(NormalizePhone(request.Phone)!, db, sender, hasher, clock);
+        await PhoneCodes.Issue(NormalizePhone(request.Phone)!, db, sender, hasher, clock);
         return Results.NoContent();
     }
 
@@ -141,7 +125,7 @@ public static partial class AccountEndpoints
             return Error("phone", phoneError);
 
         var phone = NormalizePhone(request.Phone)!;
-        if (await FindCodeError(phone, request.Code, db, hasher, clock) is { } codeError)
+        if (await PhoneCodes.FindError(phone, request.Code, db, hasher, clock) is { } codeError)
             return Error("code", codeError);
 
         await db.VerificationCodes.Where(c => c.Phone == phone).ExecuteDeleteAsync(); // cada código sirve una sola vez
@@ -173,26 +157,6 @@ public static partial class AccountEndpoints
 
     private static IResult Error(string field, string message) =>
         Results.ValidationProblem(new Dictionary<string, string[]> { [field] = [message] });
-
-    private static async Task<string?> FindCodeError(
-        string phone, string? code, UbiCanDb db, IPasswordHasher<object> hasher, TimeProvider clock)
-    {
-        if (string.IsNullOrWhiteSpace(code)) return "Falta el código";
-
-        // El intento se cuenta antes de comparar, para que probar muchos códigos a la vez no salte el límite.
-        var now = clock.GetUtcNow().UtcDateTime;
-        var counted = await db.VerificationCodes
-            .Where(c => c.Phone == phone && c.FailedAttempts < VerificationCode.MaxAttempts)
-            .ExecuteUpdateAsync(set => set.SetProperty(c => c.FailedAttempts, c => c.FailedAttempts + 1));
-
-        var saved = await db.VerificationCodes.AsNoTracking().SingleOrDefaultAsync(c => c.Phone == phone);
-        if (saved is null) return "Pide un código para este celular";
-        if (saved.ExpiresAt <= now) return "El código venció. Pide otro";
-        if (counted == 0) return "Demasiados intentos. Pide otro código";
-        return hasher.VerifyHashedPassword(saved, saved.CodeHash, code.Trim()) == PasswordVerificationResult.Failed
-            ? "El código no es correcto"
-            : null;
-    }
 
     private static Task SignIn(HttpContext http, Account account)
     {
