@@ -18,5 +18,9 @@ export const requestCode = (data: Record<string, string>) => post('/api/accounts
 
 export const signIn = (data: Record<string, string>) => post('/api/session', data);
 
+export const requestSignInCode = (data: Record<string, string>) => post('/api/session/code', data);
+
+export const signInWithCode = (data: Record<string, string>) => post('/api/session/with-code', data);
+
 /** Crea la cuenta y deja la sesión iniciada. */
 export const createAccount = (data: Record<string, string>) => post('/api/accounts', data);

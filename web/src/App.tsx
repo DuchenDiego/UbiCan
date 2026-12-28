@@ -97,6 +97,12 @@ export default function App() {
         <section>
           <h2>Entra a tu cuenta</h2>
           <SignIn onSignedIn={finishSigningIn} />
+          <p className="switch">
+            ¿No tienes cuenta?
+            <button className="secondary" onClick={() => setPage('sign-up')}>
+              Crear cuenta
+            </button>
+          </p>
         </section>
       )}
       {page === 'sign-up' && (

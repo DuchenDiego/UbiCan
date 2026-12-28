@@ -11,9 +11,11 @@ El contexto, el stack y las decisiones caras están en `CLAUDE.md`.
    - ✅ **3b.** Como persona con cuenta, quiero volver a entrar con mi celular y contraseña, para usar UbiCan sin registrarme otra vez. Requires: #3a
    - ✅ **3c.** Como dueño, quiero que solo personas con cuenta puedan registrar perritos, para confiar en los avistamientos. Requires: #3b
    - **3d.** Como persona nueva, quiero recibir el código en mi celular real, para poder registrarme desde cualquier lugar. Requires: #3a
-   - **3e.** Como persona con cuenta, quiero entrar con un código enviado a mi celular, para poder usar UbiCan aunque haya olvidado mi contraseña. Requires: #3b
+   - ✅ **3e.** Como persona con cuenta, quiero entrar con un código enviado a mi celular, para poder usar UbiCan aunque haya olvidado mi contraseña. Requires: #3b
    - ✅ **3f.** Como persona con cuenta, quiero cerrar mi sesión, para que nadie más use mi cuenta en ese dispositivo. Requires: #3b
    - **3g.** Como persona con cuenta, quiero cerrar mi sesión en todos mis dispositivos, para proteger mi cuenta si pierdo el celular. Requires: #3f
+   - **3h.** Como persona con cuenta, quiero que se limite cuántos códigos se pueden pedir para mi celular, para que nadie adivine uno ni me llene de mensajes. Va antes de la 3d. Requires: #3e
+   - **3i.** Como persona con cuenta, quiero cambiar mi contraseña, para volver a usarla si la olvidé. Requires: #3e
 4. Como persona que ve un perrito, quiero agregar una foto al registro, para que sea más fácil reconocerlo. Requires: #2
 5. Como persona que ve un perrito, quiero que el registro guarde mi ubicación actual, para indicar el punto exacto donde lo vi. Requires: #2
 6. Como dueño, quiero publicar que mi mascota se perdió, para que otros sumen avistamientos. Requires: #3

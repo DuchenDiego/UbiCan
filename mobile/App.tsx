@@ -101,6 +101,8 @@ export default function App() {
           <>
             <Text style={styles.heading}>Entra a tu cuenta</Text>
             <SignIn onSignedIn={finishSigningIn} />
+            <Text style={styles.switch}>¿No tienes cuenta?</Text>
+            <Button text="Crear cuenta" onPress={() => setPage('sign-up')} secondary />
           </>
         )}
         {page === 'sign-up' && (

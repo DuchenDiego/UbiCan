@@ -14,6 +14,8 @@ public record SignUpRequest(
 
 public record SignInRequest(string? Phone, string? Password);
 
+public record SignInCodeRequest(string? Phone, string? Code);
+
 /// <summary>Lo único que se devuelve de una cuenta: nunca el carnet.</summary>
 public record SessionUser(string FullName);
 
@@ -26,6 +28,8 @@ public static partial class AccountEndpoints
         app.MapGet("/api/session", GetSession);
         app.MapPost("/api/session", OpenSession);
         app.MapDelete("/api/session", CloseSession);
+        app.MapPost("/api/session/code", SendSignInCode);
+        app.MapPost("/api/session/with-code", OpenSessionWithCode);
     }
 
     private static async Task<IResult> SendCode(
@@ -35,7 +39,13 @@ public static partial class AccountEndpoints
         if (errors.Count > 0)
             return Results.ValidationProblem(errors);
 
-        var phone = NormalizePhone(request.Phone)!;
+        await IssueCode(NormalizePhone(request.Phone)!, db, sender, hasher, clock);
+        return Results.NoContent();
+    }
+
+    private static async Task IssueCode(
+        string phone, UbiCanDb db, ICodeSender sender, IPasswordHasher<object> hasher, TimeProvider clock)
+    {
         var code = RandomNumberGenerator.GetInt32(1_000_000).ToString("D6");
         var saved = await db.VerificationCodes.FindAsync(phone);
         if (saved is null)
@@ -46,7 +56,6 @@ public static partial class AccountEndpoints
         await db.SaveChangesAsync();
 
         await sender.Send(phone, code);
-        return Results.NoContent();
     }
 
     private static async Task<IResult> Create(
@@ -109,6 +118,37 @@ public static partial class AccountEndpoints
         if (account is null || hasher.VerifyHashedPassword(account, account.PasswordHash, request.Password!)
             == PasswordVerificationResult.Failed)
             return Error("password", "El celular o la contraseña no son correctos");
+
+        await db.SignInAttempts.Where(attempts => attempts.Phone == phone).ExecuteDeleteAsync();
+        await SignIn(http, account);
+        return Results.Ok(new SessionUser(account.FullName));
+    }
+
+    private static async Task<IResult> SendSignInCode(
+        SignInCodeRequest request, UbiCanDb db, ICodeSender sender, IPasswordHasher<object> hasher, TimeProvider clock)
+    {
+        if (FindPhoneError(request.Phone) is { } phoneError)
+            return Error("phone", phoneError);
+
+        await IssueCode(NormalizePhone(request.Phone)!, db, sender, hasher, clock);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> OpenSessionWithCode(
+        SignInCodeRequest request, UbiCanDb db, IPasswordHasher<object> hasher, TimeProvider clock, HttpContext http)
+    {
+        if (FindPhoneError(request.Phone) is { } phoneError)
+            return Error("phone", phoneError);
+
+        var phone = NormalizePhone(request.Phone)!;
+        if (await FindCodeError(phone, request.Code, db, hasher, clock) is { } codeError)
+            return Error("code", codeError);
+
+        await db.VerificationCodes.Where(c => c.Phone == phone).ExecuteDeleteAsync(); // cada código sirve una sola vez
+
+        var account = await db.Accounts.SingleOrDefaultAsync(a => a.Phone == phone);
+        if (account is null)
+            return Error("phone", "Este celular todavía no tiene cuenta");
 
         await db.SignInAttempts.Where(attempts => attempts.Phone == phone).ExecuteDeleteAsync();
         await SignIn(http, account);
